@@ -32,15 +32,17 @@ _(coming soon)_
 
 ## Features
 
-- **Cross-platform default-location discovery.** Pass `--chrome` with no value
-  and the tool scans the standard Chrome User Data directory for the current OS
-  (Windows / macOS / Linux), including Beta / Canary / Chromium variants.
+- **Cross-platform default-location discovery.** Omit `--chrome` (or pass it
+  with no value) and the tool scans the standard Chrome User Data directory for
+  the current OS (Windows / macOS / Linux), including Beta / Canary / Chromium
+  variants. Only if none is found does it prompt for a path.
 - **Per-profile summary** (`--profiles`): table showing the on-disk profile dir
   (`Default`, `Profile 1`, ...), the human-readable display name from
-  `Local State` / `Preferences`, and installed / enabled / unsupported
-  extension counts.
-- **Detailed extension listing** (`--summary`): name, version, manifest_version,
-  description, profile, and on-disk path for every extension.
+  `Local State` / `Preferences`, installed / enabled / unsupported
+  extension counts, and the disk space `--clean` would reclaim.
+- **Extension listing** (`--summary`): per-profile table of size, install
+  date, version and name. Add `--verbose` for the full per-extension block
+  (manifest_version, description, install time, profile, on-disk path).
 - **Localized name resolution.** Extensions whose manifest declares
   `"name": "__MSG_extName__"` are resolved against their
   `_locales/<locale>/messages.json` so the report shows the real human name,
@@ -50,7 +52,13 @@ _(coming soon)_
   `manifest_version` that version will load.
 - **Unsupported-extension flagging.** Extensions with `manifest_version` below
   the browser's minimum are counted in the profile table and shown in RED in
-  the summary listing (`Manifest V2 removed` in Chrome 138+).
+  both summary views (`Manifest V2 removed` in Chrome 138+).
+- **Trace cleaning** (`--clean`, `--clean-deep`): remove cache, history,
+  cookie and session data per profile (including the macOS cache in
+  `~/Library/Caches` and Windows' `Network/` sub-directory). `--clean-deep`
+  adds site storage, temp files, OS-level traces and DNS / ARP cache flushes,
+  and lists recent downloads. `--dry-run` shows the plan without changing
+  anything.
 - **Permission-tolerant.** Component extensions and other ACL-protected paths
   on Windows are skipped with a notice instead of crashing the scan.
 - **Standard CLI conventions.** `--version`, `--help` with examples, clean
@@ -111,16 +119,40 @@ Sample output:
 [*] Chrome version: 138.0.7204.97  (minimum extension manifest_version: 3 — Manifest V2 removed)
 [*] Profiles in: C:\Users\You\AppData\Local\Google\Chrome\User Data
 
-  Profile     Display Name   Installed   Enabled   Unsupported
-  ---------   ------------   ---------   -------   -----------
-  Default     Personal              12        10             2
-  Profile 1   Work                   5         5             0
+  Profile     Display Name   Installed   Enabled   Unsupported   Cleanable
+  ---------   ------------   ---------   -------   -----------   ---------
+  Default     Personal              12        10             2     68.5 MB
+  Profile 1   Work                   5         5             0      2.8 MB
+
+  Total reclaimable by --clean: 71.3 MB
 ```
+
+`Cleanable` is the disk space `--clean` would free from that profile.
+
+### Extension listing
+
+```bash
+brow-tool.py --summary --chrome
+```
+
+Sample output (one table per profile):
+
+```
+=== Profile: Default  ("Personal") ===
+      Size   Installed    Version   Name
+  --------   ----------   -------   ----
+   43.1 MB   2024-04-05   8.12.46   1Password – Password Manager
+    2.7 MB   2024-04-05   1.17.1    Git Master  (UNSUPPORTED MV2)
+    3.2 MB   2025-01-12   1.56.0    uBlock Origin
+```
+
+A `*` after the date means Chrome recorded no install time, so the
+manifest file's date is shown instead.
 
 ### Detailed per-extension listing
 
 ```bash
-brow-tool.py --summary --chrome
+brow-tool.py --summary --verbose --chrome
 ```
 
 Sample output (one extension per block):
@@ -131,6 +163,8 @@ Sample output (one extension per block):
   Version          : 1.56.0
   Manifest Version : 3
   Description      : Finally, an efficient blocker.
+  Disk Space       : 3.2 MB
+  Install Date     : 2025-01-12 09:41:07
   Profile          : Default  ("Personal") (Enabled/Installed)
   Path             : C:\Users\You\...\Extensions\cjpalhdlnbpafiamejdnhcphjbkeiagm\1.56.0_0\manifest.json
 ```
@@ -147,6 +181,50 @@ in red:
 ```bash
 brow-tool.py --profiles --summary --chrome
 ```
+
+### Clean browsing traces
+
+```bash
+# Preview what would be removed (nothing is changed):
+brow-tool.py --clean=all --dry-run --chrome
+brow-tool.py --clean-deep="Work" --no --chrome
+
+# Remove cache / history / cookies / sessions from every profile (asks first):
+brow-tool.py --clean=all --chrome
+
+# Everything --clean does, plus the deep items below:
+brow-tool.py --clean-deep=all --chrome
+sudo brow-tool.py --clean-deep=all --chrome     # also run admin-only actions
+```
+
+`--clean` removes `Cache`, `Cookies`, `History`, `Sessions`, `Favicons`,
+`Visited Links`, `Service Worker`, GPU caches and similar items from each
+selected profile. It also checks the profile's `Network/` sub-directory
+(Windows, Chrome 96+), deletes the `-journal` / `-wal` / `-shm` files next to
+each database, and on macOS removes the profile's HTTP cache in
+`~/Library/Caches/Google/Chrome/<Profile>`.
+
+`--clean-deep` does everything `--clean` does, plus:
+
+| Scope | What |
+| ----- | ---- |
+| Profile | Top Sites, Shortcuts, DIPS, TransportSecurity (HSTS host list), Local / Session Storage, IndexedDB, File System, Code Cache, and other site storage. This signs you out of web apps. |
+| User Data root | Crashpad, GrShaderCache, ShaderCache, GraphiteDawnCache, GPUPersistentCache, Local Traces |
+| macOS | Chrome temp files in `$TMPDIR`, saved window state, recent-documents list, Chrome rows in the download quarantine database, DNS flush\*, ARP cache\* |
+| Windows | Chrome temp files in `%TEMP%`, taskbar jump list, DNS flush, ARP cache\*, NetBIOS cache\*, Prefetch `CHROME.EXE-*.pf`\* |
+| Linux | Chrome temp files, DNS flush\* (`resolvectl`), ARP cache\* (`ip neigh`) |
+
+\* Requires admin (`sudo` / Run as administrator). Without admin these are
+skipped and a warning is printed.
+
+`--clean-deep` also **lists** (never deletes) files created in `~/Downloads`
+and each profile's configured download folder during the last 6 hours, with
+their name, age and size.
+
+Quit Chrome before cleaning, or files may be locked or re-created. Neither
+option can remove data held elsewhere: Google account sync / My Activity,
+router, ISP or DNS-provider logs, backups (Time Machine, shadow copies), or
+deleted-but-not-overwritten data on disk.
 
 ### Find (and delete) dead bookmarks
 
@@ -166,7 +244,9 @@ With Chrome sync enabled, deleted bookmarks may be restored from the sync server
 
 ### Default scan locations
 
-When `--chrome` is given without a path, these are searched in order:
+When `--chrome` is omitted or given without a path, these are searched in order
+(the first that exists is used; if none exists you are prompted for a path when
+running in an interactive terminal):
 
 | Platform | Path |
 | -------- | ---- |
@@ -178,6 +258,8 @@ When `--chrome` is given without a path, these are searched in order:
 
 | Flag | Purpose |
 | ---- | ------- |
+| `--dry-run`, `--no` | With `--clean` / `--clean-deep`, show what would be done without changing anything |
+| `-y`, `--yes` | Skip the confirmation prompt for `--clean`, `--clean-deep` and `--delete-failed` |
 | `--no-color` | Disable ANSI color output (also honors `NO_COLOR` env var) |
 | `--version`  | Print version and exit |
 | `--help`     | Show full usage and examples |
