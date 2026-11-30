@@ -16,6 +16,8 @@
 
 # Browser inspection tool
 
+<img src="icon.png" width="72" align="left" alt="browser-tool icon">
+
 A cross-platform browser inspection tool built with Python. Reports installed
 Chrome extensions, the profiles they belong to, and flags extensions whose
 `manifest_version` falls below what the current Chrome browser will load.
@@ -78,9 +80,9 @@ _(coming soon)_
 ### Run from source
 
 ```bash
-git clone https://github.com/landenlabs/browser-tools.git
-cd browser-tools
-python brow-tool.py --help
+git clone https://github.com/landenlabs/py-browser-tool.git
+cd py-browser-tool
+python browser-tool.py --help
 ```
 
 ### Build a standalone binary
@@ -88,13 +90,13 @@ python brow-tool.py --help
 **macOS**
 
 ```bash
-pyinstaller --onefile --name brow-tool brow-tool.py
+pyinstaller --onefile --name browser-tool --icon icon.icns browser-tool.py
 ```
 
 **Windows**
 
 ```powershell
-pyinstaller --onefile --name brow-tool brow-tool.py
+pyinstaller --onefile --name browser-tool --icon icon.ico browser-tool.py
 ```
 
 Both scripts use [PyInstaller](https://pyinstaller.org) and embed the correct icon and version metadata automatically.
@@ -107,10 +109,10 @@ Both scripts use [PyInstaller](https://pyinstaller.org) and embed the correct ic
 
 ```bash
 # Auto-detect Chrome at the OS default location
-brow-tool.py --profiles --chrome
+browser-tool.py --profiles --chrome
 
 # Or point at a specific Chrome User Data directory
-brow-tool.py --profiles --chrome "%LOCALAPPDATA%\Google\Chrome\User Data"
+browser-tool.py --profiles --chrome "%LOCALAPPDATA%\Google\Chrome\User Data"
 ```
 
 Sample output:
@@ -132,7 +134,7 @@ Sample output:
 ### Extension listing
 
 ```bash
-brow-tool.py --summary --chrome
+browser-tool.py --summary --chrome
 ```
 
 Sample output (one table per profile):
@@ -152,7 +154,7 @@ manifest file's date is shown instead.
 ### Detailed per-extension listing
 
 ```bash
-brow-tool.py --summary --verbose --chrome
+browser-tool.py --summary --verbose --chrome
 ```
 
 Sample output (one extension per block):
@@ -179,22 +181,22 @@ in red:
 ### Combine both
 
 ```bash
-brow-tool.py --profiles --summary --chrome
+browser-tool.py --profiles --summary --chrome
 ```
 
 ### Clean browsing traces
 
 ```bash
 # Preview what would be removed (nothing is changed):
-brow-tool.py --clean=all --dry-run --chrome
-brow-tool.py --clean-deep="Work" --no --chrome
+browser-tool.py --clean=all --dry-run --chrome
+browser-tool.py --clean-deep="Work" --no --chrome
 
 # Remove cache / history / cookies / sessions from every profile (asks first):
-brow-tool.py --clean=all --chrome
+browser-tool.py --clean=all --chrome
 
 # Everything --clean does, plus the deep items below:
-brow-tool.py --clean-deep=all --chrome
-sudo brow-tool.py --clean-deep=all --chrome     # also run admin-only actions
+browser-tool.py --clean-deep=all --chrome
+sudo browser-tool.py --clean-deep=all --chrome     # also run admin-only actions
 ```
 
 `--clean` removes `Cache`, `Cookies`, `History`, `Sessions`, `Favicons`,
@@ -230,11 +232,11 @@ deleted-but-not-overwritten data on disk.
 
 ```bash
 # Check every http(s) bookmark; report those that fail to load
-brow-tool.py --bookmarks --chrome
-brow-tool.py --bookmarks="Work" --chrome
+browser-tool.py --bookmarks --chrome
+browser-tool.py --bookmarks="Work" --chrome
 
 # Also delete the failed ones (asks first; close Chrome; Bookmarks file is backed up)
-brow-tool.py --bookmarks --delete-failed --chrome
+browser-tool.py --bookmarks --delete-failed --chrome
 ```
 
 Connection errors, 404s and 5xx responses count as failed. 401/403/429 are
@@ -269,8 +271,13 @@ running in an interactive terminal):
 ## Project structure
 
 ```
-browser-tools/
-├── brow-tool.py        # Main script (single-file CLI)
+py-browser-tool/
+├── browser-tool.py        # Main script (single-file CLI)
+├── icon.png            # App icon: baked into the release binaries, shown in README
+├── icon.icns           # App icon baked into the macOS release build
+├── icon.ico            # App icon baked into the Windows release build
+├── make-icons.py       # Regenerate icon.icns/icon.ico from icon.png
+├── .github/workflows/build.yml  # Build + GitHub Release on v* tag push
 ├── README.md
 ├── LICENSE
 └── screens/            # Images used in this README

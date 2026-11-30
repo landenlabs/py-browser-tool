@@ -3,7 +3,7 @@
 # Copyright (c) 2026 LanDen Labs - Dennis Lang
 # https://landenlabs.com
 # ----------------------------------------------------------------------
-"""brow-tool - Browser directory analysis and forensics tool"""
+"""browser-tool - Browser directory analysis and forensics tool"""
 
 import argparse
 import json
@@ -1463,60 +1463,60 @@ def resolve_chrome_path(chrome_arg):
 
 def main():
     parser = argparse.ArgumentParser(
-        description=f"brow-tool {VERSION}\nBrowser directory analysis and forensics tool.",
+        description=f"browser-tool {VERSION}\nBrowser directory analysis and forensics tool.",
         epilog="""Examples:
   # Scan Chrome at the first default OS-specific User Data location found:
-  brow-tool.py --summary --chrome
+  browser-tool.py --summary --chrome
 
   # Same, but limited to one profile, by display name or internal name:
-  brow-tool.py --chrome --summary "Work"
-  brow-tool.py --chrome --summary "Profile 10"
+  browser-tool.py --chrome --summary "Work"
+  browser-tool.py --chrome --summary "Profile 10"
 
   # Full per-extension detail (manifest version, description, path, ...):
-  brow-tool.py --summary --verbose --chrome
+  browser-tool.py --summary --verbose --chrome
 
   # List profiles with installed/enabled extension counts:
-  brow-tool.py --profiles --chrome
+  browser-tool.py --profiles --chrome
 
   # List profiles with disk space used by each profile's directory tree:
-  brow-tool.py --space --chrome
+  browser-tool.py --space --chrome
 
   # Same, but limited to one profile, by display name or internal name:
-  brow-tool.py --chrome --space "Work"
-  brow-tool.py --chrome --space "Profile 10"
+  browser-tool.py --chrome --space "Work"
+  browser-tool.py --chrome --space "Profile 10"
 
   # Same, plus each profile's path and a per-sub-directory size breakdown:
-  brow-tool.py --space --verbose --chrome
+  browser-tool.py --space --verbose --chrome
 
   # Both at once:
-  brow-tool.py --summary --profiles --chrome
+  browser-tool.py --summary --profiles --chrome
 
   # Remove cache/telemetry items (see below for the full list) from every profile:
-  brow-tool.py --clean=all --chrome
+  browser-tool.py --clean=all --chrome
 
   # Remove those same items from just "Profile 1", by internal or display name:
-  brow-tool.py --clean="Profile 1" --chrome
-  brow-tool.py --clean="Work" --chrome
+  browser-tool.py --clean="Profile 1" --chrome
+  browser-tool.py --clean="Work" --chrome
 
   # Show what --clean-deep would remove / run, without changing anything:
-  brow-tool.py --clean-deep=all --dry-run --chrome
+  browser-tool.py --clean-deep=all --dry-run --chrome
 
   # --clean plus site storage, temp files, DNS/ARP caches ... (see below):
-  brow-tool.py --clean-deep=all --chrome
-  sudo brow-tool.py --clean-deep=all --chrome     # include admin-only actions
+  browser-tool.py --clean-deep=all --chrome
+  sudo browser-tool.py --clean-deep=all --chrome     # include admin-only actions
 
   # Check every http(s) bookmark and report the ones that fail to load:
-  brow-tool.py --bookmarks --chrome
-  brow-tool.py --bookmarks="Work" --chrome
+  browser-tool.py --bookmarks --chrome
+  browser-tool.py --bookmarks="Work" --chrome
 
   # Same, then offer to delete the failed ones (close Chrome first; a backup is kept):
-  brow-tool.py --bookmarks --delete-failed --chrome
-  brow-tool.py --bookmarks --delete-failed -y --chrome
+  browser-tool.py --bookmarks --delete-failed --chrome
+  browser-tool.py --bookmarks --delete-failed -y --chrome
 
   # Scan a specific Chrome User Data directory:
-  brow-tool.py --summary --chrome "%LOCALAPPDATA%\\Google\\Chrome\\User Data"
-  brow-tool.py --summary --chrome ~/.config/google-chrome
-  brow-tool.py --summary --chrome "~/Library/Application Support/Google/Chrome"
+  browser-tool.py --summary --chrome "%LOCALAPPDATA%\\Google\\Chrome\\User Data"
+  browser-tool.py --summary --chrome ~/.config/google-chrome
+  browser-tool.py --summary --chrome "~/Library/Application Support/Google/Chrome"
 
 Default locations checked (in order) when --chrome is omitted or given without
 a path; the first one that exists is used. If none exists, you are prompted
